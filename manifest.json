@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Timely Tab Terminator",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "description": "Timely Tab Terminator — close idle tabs automatically, with a whitelist, tab-count threshold, and tab group protection.",
   "browser_specific_settings": {
     "gecko": {
@@ -24,7 +24,7 @@
     "96": "icons/icon-96.png"
   },
   "background": {
-    "scripts": ["utils.js", "background.js"]
+    "scripts": ["utils.js", "history.js", "background.js"]
   },
   "action": {
     "default_title": "Timely Tab Terminator",

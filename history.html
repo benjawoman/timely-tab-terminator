@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cleanup history — Timely Tab Terminator</title>
+  <link rel="stylesheet" href="history.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <a class="back-link" href="popup.html">← Settings</a>
+        <h1>Cleanup history</h1>
+        <p class="intro">Tabs closed by automatic and manual cleanups.</p>
+      </div>
+      <div class="header-actions">
+        <button id="reopenLatest" class="button button-primary" type="button" disabled>Reopen latest cleanup</button>
+        <button id="clearHistory" class="button" type="button" disabled>Clear history</button>
+      </div>
+    </header>
+
+    <p class="privacy-note">History stays on this device for up to 30 days, with a limit of 2,000 records per browsing mode. Private history is temporary and is available only from a private window. Reopening may load the page URL without restoring unsaved page state.</p>
+
+    <label class="search-label" for="searchHistory">Search history</label>
+    <input id="searchHistory" class="search-input" type="search" placeholder="Search titles or URLs" autocomplete="off" />
+
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="historyList" class="history-list" aria-label="Closed tabs" aria-live="polite">
+      <p class="state-message">Loading history…</p>
+    </section>
+
+    <section id="clearConfirm" class="clear-confirm" aria-labelledby="clearConfirmTitle" hidden>
+      <p id="clearConfirmTitle">Clear all cleanup history?</p>
+      <div class="confirm-actions">
+        <button id="confirmClear" class="button button-danger" type="button">Clear history</button>
+        <button id="cancelClear" class="button" type="button">Cancel</button>
+      </div>
+    </section>
+  </main>
+  <script src="history-page.js"></script>
+</body>
+</html>

@@ -9,49 +9,117 @@
   <header>
     <strong title="Timely Tab Terminator">Timely Tab Terminator</strong>
     <div class="header-right">
-      <button id="themeToggle" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+      <button id="themeToggle" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg class="icon-moon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <mask id="theme-moon-mask">
+            <rect width="16" height="16" fill="#fff"></rect>
+            <circle cx="11.8" cy="4.6" r="4.8" fill="#000"></circle>
+          </mask>
+          <circle cx="7.6" cy="8.4" r="6.2" fill="currentColor" mask="url(#theme-moon-mask)"></circle>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <circle cx="8" cy="8" r="3.4" fill="currentColor"></circle>
+          <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M8 1.1v2.1"></path>
+            <path d="M8 12.8v2.1"></path>
+            <path d="M1.1 8h2.1"></path>
+            <path d="M12.8 8h2.1"></path>
+            <path d="M3.2 3.2l1.5 1.5"></path>
+            <path d="M11.3 11.3l1.5 1.5"></path>
+            <path d="M12.8 3.2l-1.5 1.5"></path>
+            <path d="M4.7 11.3l-1.5 1.5"></path>
+          </g>
+        </svg>
+      </button>
       <label class="switch">
-        <input type="checkbox" id="enabled" />
+        <input type="checkbox" id="enabled" disabled />
         <span>Enabled</span>
       </label>
     </div>
   </header>
 
-  <section class="card" aria-label="Current tab">
-    <div class="row-flex">
-      <span class="host" id="currentTabHost" title="">—</span>
-      <button id="addToWhitelist" class="link-btn" title="Add this site to the whitelist">+ whitelist</button>
+  <section id="undoBar" class="undo-bar" aria-label="Last cleanup" hidden>
+    <span class="undo-text" id="undoText">—</span>
+    <button id="undoBtn" class="link-btn undo-btn" title="Reopen the tabs closed by the last cleanup">Restore</button>
+  </section>
+
+  <section id="waitingSection" class="waiting" aria-label="Waiting for your OK" hidden>
+    <div class="section-head">
+      <span title="Ask before closing is on: these tabs match your rules, and none of them closes until you say so (blank new tabs still close on their own). No answer keeps them open.">Waiting for your OK</span>
+      <span class="muted" id="waitingCount">0</span>
     </div>
+    <ul class="w-list" id="waitingList"></ul>
+    <div class="w-all">
+      <button id="waitingCloseAll" class="link-btn" title="Close every tab on this list">Close all</button>
+      <button id="waitingLeaveAll" class="link-btn" title="Leave every tab on this list open until you have used it again">Leave all</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Current tab">
+    <span class="host" id="currentTabHost" title="">—</span>
     <div class="meta" id="currentTabAge">—</div>
+    <div class="card-actions">
+      <button id="addToWhitelist" class="pill-btn" title="Add this site to the whitelist">
+        <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+          <path fill="currentColor" d="M8 1.9 9.53 6.3 14.18 6.39 10.47 9.2 11.82 13.66 8 11 4.18 13.66 5.53 9.2 1.82 6.39 6.47 6.3Z"></path>
+        </svg>
+        <span id="whitelistLabel">Whitelist</span>
+      </button>
+      <button id="keepToggle" class="pill-btn" title="Never close this tab until you close it">
+        <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+          <path fill="currentColor" d="M5 2h6v2.2l-1.4 1.4v2.6l1.8 1.8H4.6l1.8-1.8V5.6L5 4.2V2Z"></path>
+          <path d="M8 10v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+        </svg>
+        <span id="keepLabel">Keep</span>
+      </button>
+    </div>
   </section>
 
   <section class="settings" aria-label="Cleanup settings">
     <div class="setting-row">
-      <label for="maxAge">Idle limit</label>
+      <label for="maxAge" title="How long a tab can sit unused before it may close, in windows with more tabs than your target (any window when the target is 0, or with the switch for unused tabs under the target). Tabs you've spent a lot of time on get up to 4× longer.">Idle limit</label>
       <div class="num-wrap">
         <input type="number" id="maxAge" min="1" step="1" aria-label="Maximum idle time in minutes" />
         <span class="unit">min</span>
       </div>
     </div>
     <div class="setting-row">
-      <label for="threshold" title="Set to 0 to close all idle tabs with no minimum">Keep at least</label>
+      <label for="threshold" title="Per window. A window with this many tabs or fewer is left alone, except for blank new tabs, which close after 5 minutes unused, and unused tabs when that switch below is on. Pinned tabs have their own count. 0 = no target: any tab idle past the limit can close.">Target tabs</label>
       <div class="num-wrap">
-        <input type="number" id="threshold" min="0" step="1" aria-label="Minimum number of tabs to keep" />
+        <input type="number" id="threshold" min="0" step="1" aria-label="Target number of open tabs" />
         <span class="unit">tabs</span>
       </div>
     </div>
+    <div class="setting-row">
+      <label for="dumpMaxAge" title="Unread background tabs get at least this much time before cleanup. They count toward the target. Set to 0 to use the normal idle rule.">Unread grace</label>
+      <div class="num-wrap">
+        <input type="number" id="dumpMaxAge" min="0" step="1" aria-label="Minutes before never-visited tabs close" />
+        <span class="unit">min</span>
+      </div>
+    </div>
+    <label class="check under-row" title="When checked, a tab you've used can close after the Idle limit even when its window has no more tabs than your target. Tabs with 10 minutes or more spent on them, and links you never clicked, stay until the window has more. For this, only time with Firefox running counts, not hours it was closed or the PC asleep.">
+      <input type="checkbox" id="closeUnderTarget" disabled /> Close unused tabs under the target
+    </label>
+    <label class="check ask-row" title="When checked, tabs cleanup would close wait for your OK in the popup instead of closing by themselves. A number on the toolbar icon shows how many wait. Blank new tabs still close on their own.">
+      <input type="checkbox" id="askBeforeClosing" disabled /> Ask before closing
+    </label>
+    <label class="check group-default"><input type="checkbox" id="protectGroups" disabled /> Protect groups by default</label>
+    <p class="cleanup-note" id="cleanupNote">Up to 5 closures a minute in each window.</p>
     <div class="check-row">
-      <label class="check" title="When checked, pinned tabs can be closed"><input type="checkbox" id="closePinned" /> Pinned</label>
-      <label class="check" title="When checked, tabs playing audio can be closed"><input type="checkbox" id="closeAudible" /> Audible</label>
+      <label class="check" title="Pinned tabs are counted separately from regular tabs. When checked, they can be closed under the same limit."><input type="checkbox" id="closePinned" disabled /> Pinned</label>
+      <label class="check" title="When checked, tabs playing audio can be closed"><input type="checkbox" id="closeAudible" disabled /> Audible</label>
     </div>
   </section>
 
-  <section aria-label="Open tabs">
+  <section aria-label="Tabs in this window">
     <div class="section-head">
-      <span title="Shows how long each tab has been open. Hover a tab to see its idle time. Unloaded tabs show 💤.">Open tabs</span>
-      <span class="muted" id="tabCount">0</span>
+      <span title="Shows how long each tab in this window has been open. Hover a tab to see its idle time. Unloaded tabs show 💤.">Tabs in this window</span>
+      <span class="head-meta">
+        <span class="muted" id="tabCount">0</span>
+        <span class="preview-count" id="previewCount" title="Matches your idle rules and will close on the next automatic sweep"></span>
+      </span>
     </div>
-    <ul class="tab-list" id="tabList"></ul>
+    <ul class="tab-list" id="tabList" tabindex="0"></ul>
   </section>
 
   <section aria-label="Tab groups">
@@ -69,7 +137,7 @@
 
   <div class="hard-age-row">
     <label class="check hard-age-label" title="When checked, Run now also closes tabs that have been OPEN longer than this — even if they were used recently.">
-      <input type="checkbox" id="hardMaxAgeEnabled" />
+      <input type="checkbox" id="hardMaxAgeEnabled" disabled />
       <span>Run now also closes tabs older than</span>
     </label>
     <div class="num-wrap">
@@ -82,6 +150,14 @@
     <button id="save" class="primary" aria-label="Save settings">Save</button>
     <button id="sweep" aria-label="Run cleanup now">Run now</button>
   </div>
+  <button id="openHistory" class="history-link link-btn">Search cleanup history</button>
+  <section id="confirmSweep" class="sweep-confirm" aria-label="Confirm cleanup" hidden>
+    <p id="confirmSweepText"></p>
+    <div class="footer">
+      <button id="approveSweep">Close these tabs</button>
+      <button id="cancelSweep">Cancel</button>
+    </div>
+  </section>
 
   <div id="status" class="status" role="status" aria-live="polite"></div>
 

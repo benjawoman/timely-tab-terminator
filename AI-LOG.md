@@ -97,12 +97,11 @@ This document serves as a transparent record of all AI-assisted code modificatio
 
 ---
 
-### Version 2.0.2 | Internal Version 1
+### Version 2.0.1 | Internal Version 2
 **Date:** 2026-08-11
 **Model:** GPT-5.5
 **Client:** Chat (performance review)
 **Summary of Changes:**
-- **Version bump**: public version 2.0.1 → 2.0.2; internal version reset to 1 per the versioning scheme.
 - **Automatic sweep performance**: optimized `computeTabsToClose()` so automatic idle sweeps no longer fetch per-tab `createdAt` values from the Firefox `sessions` API when hard-age cleanup is not in use.
 - **Eligibility pass**: compute the eligible tab list once before applying close rules, avoiding repeated pinned/audible/group/whitelist exclusion checks in each cleanup branch.
 - **Idle calculation reuse**: added a shared `getIdleMs()` helper and reused it in both cleanup logic and popup state generation to keep idle-time behavior consistent while reducing duplicated timestamp logic.
@@ -110,17 +109,78 @@ This document serves as a transparent record of all AI-assisted code modificatio
 
 ---
 
-### Version 2.0.2 | Internal Version 2
-**Date:** 2026-08-11
-**Model:** GPT-5.5
-**Client:** Chat (AMO validation warning review)
+### Version 2.0.1 | Internal Version 2
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (review + undo/preview implementation)
 **Summary of Changes:**
-- **AMO validation warning fix**: raised `browser_specific_settings.gecko.strict_min_version` from `139.0` to `140.0` because Firefox's built-in `data_collection_permissions` manifest support starts in Firefox 140.
-- **Documentation alignment**: updated the README requirement from Firefox 139+ to Firefox 140+ so the documented minimum matches the manifest and avoids the desktop AMO linter warning.
-- **Tradeoff noted**: this drops Firefox 139 support, but keeps the required no-data-collection disclosure in the manifest without relying on a custom legacy consent path.
+- **Undo last cleanup (`background.js`, `popup.js`, `popup.html`, `popup.css`)**: after a sweep closes tabs, the background matches them against Firefox's recently-closed list and stores their session ids (`storage.local["lastCleanup"]`); the popup shows a **Restore** bar that reopens the whole batch with `sessions.restore()` and reports how many came back. Batches older than 24 hours are ignored and cleared.
+- **Close preview (`background.js`, `popup.js`, `popup.html`, `popup.css`)**: new `previewSweep` message exposes the exact tab set `computeTabsToClose()` would close on the next automatic sweep (idle/threshold rules only, empty while automatic cleanup is off); matching rows get a red edge plus a "would close on the next sweep" tooltip line, and the Open tabs header shows "N to close".
+- **Safer exclusions (`background.js`)**: tabs that are mid-load (`status === "loading"`) or flashing for attention (`tab.attention`) are skipped for that sweep.
+- **Whitelist input fix (`utils.js`)**: entries are normalised on save — `https://www.example.com/page` and `*.example.com` both become `example.com` (scheme, path, `*.` and leading `www.` stripped; duplicates dropped; lines that cannot be a hostname ignored).
+- **Immediate save for toggles (`popup.js`)**: the header Enabled switch and the Pinned / Audible / hard-age checkboxes now persist the moment they are flipped instead of waiting for the Save button (which still covers the numeric fields and the whitelist text).
+- **UX / correctness fixes (`popup.js`, `popup.css`, `popup.html`)**: a confirmed cleanup now reports the number of tabs closed instead of dropping the reply; "+ whitelist" recognises hosts already covered by a parent domain; status colours moved to theme-aware CSS variables (readable in dark mode); the Open-tabs list is keyboard-focusable (`tabindex="0"`).
+- **Docs**: fixed the broken README icon reference (now `icons/icon-48.png`), documented Undo / preview / whitelist normalisation / immediate-save toggles / busy-tab skips, and added the missing MIT `LICENSE` file.
+
+---
+
+### Version 2.0.1 | Internal Version 3
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (research lanes: dump fast lane, Keep, frequent tabs)
+**Summary of Changes:**
+- **Dump fast lane (`utils.js`, `background.js`, `popup.html`, `popup.js`)**: tabs opened in the background that are never clicked are stamped `visited=false` on creation (`onCreated` writes the flag only when no value exists, so restored tabs are never overwritten) and un-stamped by `tabs.onActivated`. New `dumpMaxAgeMinutes` setting (default 10, `0` disables) closes them on a short timer measured from their open age; this rule deliberately ignores the tab-count floor.
+- **Keep button (`popup.js`, `popup.html`, `popup.css`, `background.js`)**: a per-tab Keep toggle on the current-tab card next to "+ whitelist", stored as the session value `ttt.keep` (removed on unkeep). Kept tabs are excluded from every cleanup rule (idle, threshold, hard age) and marked 📌 in the list.
+- **Frequent-tab grace (`utils.js`, `background.js`, `popup.js`)**: `tabs.onActivated` maintains a per-tab visit count (`ttt.hits`); tabs with `FREQUENT_HITS_THRESHOLD` (3) visits get `FREQUENT_LIMIT_FACTOR` (3×) the idle limit. Counts and tooltips are shown in the popup.
+- **Shared tab keys (`utils.js`, `background.js`)**: per-tab session keys moved to `TAB_KEYS` (`createdAt`/`visited`/`hits`/`keep`), and shared lane constants moved to `utils.js`, so the popup and background can no longer drift; `getTabInfo()` now loads all four values per tab.
+- **Preview/Undo integration**: `computeTabsToClose()` remains the single decision function, so the close preview and the confirmed run automatically respect all three new lanes.
+- **Docs**: README features, settings table and tracking notes updated for the fast lane, Keep and frequent tabs.
+
+---
+
+### Version 2.0.1 | Internal Version 4
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (header alignment fix)
+**Summary of Changes:**
+- **Theme toggle rebuilt as an SVG icon (`popup.html`, `popup.css`, `popup.js`)**: the 🌙 / ☀️ emoji button rendered as a small orange blob whose ink box does not match its em box, so it never looked centred against the title. Replaced with drawn crescent-moon and sun SVGs (14px, `currentColor`, fixed 20×20 inline-flex button), so centring is geometric. Visibility is now pure CSS (`body.dark` swaps the two icons); `applyTheme()` only toggles the dark class.
+- **Verification**: rendered the real `popup.css` + header markup in headless Edge at 2× in light and dark themes and inspected the result before shipping.
+
+---
+
+### Version 2.0.1 | Internal Version 5
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (Keep button visibility)
+**Summary of Changes:**
+- **Keep restyled as a pill button (`popup.html`, `popup.css`, `popup.js`)**: the plain text link is now a bordered pill with a drawn pushpin icon; the active state fills amber (`--star`) with dark bold text, so a protected tab is obvious at a glance. The label moved into its own `<span id="keepLabel">` because `renderKeepButton()` can no longer use `textContent` on the button without destroying the icon.
+- **Verification**: rendered the real card markup in headless Edge at 2× in both themes, idle and kept states, before shipping.
+
+---
+
+### Version 2.0.1 | Internal Version 6
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (Whitelist pill button)
+**Summary of Changes:**
+- **Whitelist button matched to Keep (`popup.html`, `popup.css`, `popup.js`)**: "+ whitelist" is now the same pill button with a drawn star icon (matching the ★ row marker), and fills amber reading "Whitelisted" when the current site is already covered. The Keep-only classes became shared `.pill-btn` / `.pill-btn.on` styles.
+- **State refresh (`popup.js`)**: the card's Whitelist pill is re-rendered after saving the whitelist and after a successful one-click add, so it cannot go stale.
+- **Verification**: rendered the real card markup in headless Edge at 2× in both themes across idle / whitelisted / both-on states.
+
+---
+
+### Version 2.0.1 | Internal Version 7
+**Date:** 2026-10-01
+**Model:** DeepSeek V4.1 Flash
+**Client:** OpenCode (current-tab card layout)
+**Summary of Changes:**
+- **Hostname gets its own line (`popup.html`, `popup.css`)**: the pill buttons had squeezed the current-tab hostname down to "f0154bea-1…"; the card is now hostname, then meta, then a right-aligned `.card-actions` row holding the Whitelist and Keep pills. Both buttons keep their size and the full hostname (36-char UUID verified) is readable. The now-unused `.row-flex` rule was removed and `.host` became a block with ellipsis for very long names.
+- **Verification**: rendered the real card with a 36-character UUID hostname in headless Edge at 2× in both themes, idle and both-active states.
 
 ---
 
 *Future entries should follow this format, incrementing the Internal Version by 1 for each new session.*
+
+
 
 

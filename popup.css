@@ -2,7 +2,7 @@
   --bg: #fff;
   --text: #1c1b22;
   --text-muted: #5b5b66;
-  --text-dim: #9a9aa3;
+  --text-dim: #70707a;
   --border: #c0c0c8;
   --border-soft: #e0e0e6;
   --border-faint: #ececf0;
@@ -19,13 +19,17 @@
   --group-dot: #77767b;
   --link: #0061e0;
   --link-disabled: #b0b0b8;
+  --ok-text: #1d8b3a;
+  --danger-text: #c4292c;
+  --undo-bg: #fff8e5;
+  --undo-border: #e6d9a8;
 }
 
 body.dark {
   --bg: #1c1b22;
   --text: #f9f9fb;
   --text-muted: #9a9aa8;
-  --text-dim: #6b6b78;
+  --text-dim: #8a8a98;
   --border: #4a4958;
   --border-soft: #38373f;
   --border-faint: #2f2e38;
@@ -42,6 +46,10 @@ body.dark {
   --group-dot: #9a9aa8;
   --link: #6ab4ff;
   --link-disabled: #55545e;
+  --ok-text: #74d18d;
+  --danger-text: #ff8f8f;
+  --undo-bg: #33291a;
+  --undo-border: #57472a;
 }
 
 * { box-sizing: border-box; }
@@ -50,7 +58,7 @@ body {
   font: 12px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif;
   margin: 0;
   padding: 10px;
-  width: 300px;
+  width: 340px;
   color: var(--text);
   background: var(--bg);
 }
@@ -78,16 +86,54 @@ header strong { font-size: 13px; }
   cursor: pointer;
 }
 
+/* Header icon button: a fixed box, so the drawn glyph is always centered
+   regardless of font metrics. */
 .icon-btn {
   all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  padding: 1px 3px;
-  border-radius: 3px;
+  color: var(--text-muted);
 }
 
-.icon-btn:hover { background: var(--btn-hover); }
+.icon-btn:hover { background: var(--btn-hover); color: var(--text); }
+
+.icon-btn svg { display: block; }
+.icon-btn .icon-sun { display: none; }
+body.dark .icon-btn .icon-moon { display: none; }
+body.dark .icon-btn .icon-sun { display: block; }
+
+/* Undo bar shown after a cleanup that closed at least one tab. */
+.undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--undo-bg);
+  border: 1px solid var(--undo-border);
+  border-radius: 5px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.undo-bar[hidden] { display: none; }
+
+.undo-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo-btn {
+  color: var(--link);
+  font-weight: 600;
+}
 
 .card {
   background: var(--card-bg);
@@ -96,26 +142,27 @@ header strong { font-size: 13px; }
   margin-bottom: 8px;
 }
 
-.row-flex {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
-}
-
 .host {
+  display: block;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
 }
 
 .meta {
   color: var(--text-muted);
   font-size: 11px;
   margin-top: 1px;
+}
+
+/* Current-tab action pills sit on their own row so the hostname keeps
+   the full card width. */
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .settings { margin-bottom: 10px; }
@@ -180,6 +227,75 @@ header strong { font-size: 13px; }
 
 .check input { margin: 0; }
 
+.group-default { margin-top: 4px; font-size: 11px; }
+.under-row { margin-top: 8px; font-size: 11px; }
+.ask-row { margin-top: 4px; font-size: 11px; }
+.cleanup-note { margin: 6px 0 0; color: var(--text-muted); font-size: 11px; }
+.history-link { display: block; margin: 10px auto 2px; color: var(--link); }
+.group-protection { margin: 2px 8px 6px; color: var(--text-muted); font-size: 11px; }
+.sweep-confirm { margin-top: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
+.sweep-confirm[hidden] { display: none; }
+.sweep-confirm p { margin: 0; }
+
+/* Tabs waiting for a check (Ask before closing). */
+.waiting[hidden] { display: none; }
+
+.w-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 170px;
+  overflow-y: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--list-bg);
+}
+
+.w-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 8px;
+  border-bottom: 1px solid var(--border-faint);
+}
+
+.w-list li:last-child { border-bottom: none; }
+
+.w-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.w-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w-meta { color: var(--text-muted); font-size: 11px; }
+
+.w-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+}
+
+.w-btn svg { display: block; }
+.w-btn.yes { color: var(--link); }
+
+.w-all {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 4px 2px 8px;
+}
+
 .hard-age-row {
   display: flex;
   align-items: center;
@@ -207,6 +323,24 @@ header strong { font-size: 13px; }
 }
 
 .muted { color: var(--text-dim); font-weight: 500; }
+
+.head-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preview-count {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.preview-count:empty { display: none; }
+
+/* Tabs the next automatic sweep would close, with current settings. */
+.tab-list li.would-close {
+  box-shadow: inset 2px 0 0 var(--danger-text);
+}
 
 .tab-list {
   list-style: none;
@@ -408,12 +542,50 @@ button.primary:hover { background: #0250bb; }
   text-decoration: none;
 }
 
+/* Current-tab action pills (Whitelist / Keep): same shape, amber when on. */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pill-btn:hover { background: var(--btn-hover); }
+
+.pill-btn svg { display: block; }
+
+.pill-btn:disabled {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  border-color: var(--disabled-border);
+  cursor: default;
+}
+
+.pill-btn.on {
+  background: var(--star);
+  border-color: var(--star);
+  color: #1c1b22;
+  font-weight: 600;
+}
+
 .status {
   min-height: 14px;
   font-size: 11px;
-  color: #1d8b3a;
+  color: var(--ok-text);
   margin-top: 4px;
 }
+
+.status.error { color: var(--danger-text); }
 
 input:focus-visible,
 textarea:focus-visible,
